@@ -95,6 +95,7 @@ export async function startBrowser(config: Config): Promise<void> {
     channel: config.browser,
     chromiumSandbox: true,
     headless: false,
+    viewport: null,
     serviceWorkers: "block",
   });
   const closed = new Promise<void>(resolve => context.once("close", () => resolve()));

@@ -101,3 +101,7 @@ See the [contributor guide](https://github.com/OliverFlint/dataverse-dev-proxy/b
 ## License
 
 [MIT](https://github.com/OliverFlint/dataverse-dev-proxy/blob/main/LICENSE)
+
+## Release history
+
+[Changelog](https://github.com/OliverFlint/dataverse-dev-proxy/blob/main/CHANGELOG.md)
