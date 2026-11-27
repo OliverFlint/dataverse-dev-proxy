@@ -4,10 +4,10 @@ Test local JavaScript changes in a Dynamics 365 model-driven app before uploadin
 
 ## Get started
 
-From your Dataverse project, install the CLI as a development dependency and generate a starter config.
+From your Dataverse project, install the beta as a development dependency and generate a starter config.
 
 ```sh
-npm install --save-dev dataverse-dev-proxy
+npm install --save-dev dataverse-dev-proxy@beta
 npx dataverse-dev-proxy init
 ```
 
@@ -91,3 +91,9 @@ npm test
 ```
 
 `npm test` compiles the CLI and runs the tests without a browser or Dataverse account. After building, use `npm run init`, `npm run validate`, and `npm start` to run the checkout.
+
+See the [contributor guide](https://github.com/OliverFlint/dataverse-dev-proxy/blob/main/CONTRIBUTING.md) for manual testing and pull requests.
+
+## License
+
+[MIT](https://github.com/OliverFlint/dataverse-dev-proxy/blob/main/LICENSE)

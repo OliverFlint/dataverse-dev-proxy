@@ -1,7 +1,6 @@
 {
   "name": "dataverse-dev-proxy",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.1.0-beta.1",
   "description": "Serve local JavaScript in a Dataverse development browser session",
   "type": "module",
   "bin": {
@@ -30,12 +29,16 @@
     "playwright",
     "web-resources"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "playwright": "1.65.1"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
     "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OliverFlint/dataverse-dev-proxy.git"
   }
 }
