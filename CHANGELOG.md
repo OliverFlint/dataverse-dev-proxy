@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0-beta.3 (2026-11-27)
+
 ### Fixed
 
 - The page viewport now resizes with the proxy browser window.
