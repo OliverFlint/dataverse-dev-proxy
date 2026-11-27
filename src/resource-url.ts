@@ -1,7 +1,6 @@
 export function validResourceName(name: string): boolean {
   return !/[\\?#%\u0000-\u001f\u007f]/u.test(name)
-    && name.split("/").every(segment => segment.length > 0 && segment !== "." && segment !== "..")
-    && /\.js$/i.test(name);
+    && name.split("/").every(segment => segment.length > 0 && segment !== "." && segment !== "..");
 }
 
 export function resourceName(url: URL, origin: string): string | undefined {

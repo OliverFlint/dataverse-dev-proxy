@@ -1,7 +1,7 @@
 {
   "name": "dataverse-dev-proxy",
-  "version": "0.1.0-beta.1",
-  "description": "Serve local JavaScript in a Dataverse development browser session",
+  "version": "0.1.0-beta.2",
+  "description": "Serve local web resources in a Dataverse development browser session",
   "type": "module",
   "bin": {
     "dataverse-dev-proxy": "dist/cli.js"

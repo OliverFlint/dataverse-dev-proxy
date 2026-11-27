@@ -1,6 +1,6 @@
 # Dataverse Dev Proxy
 
-Test local JavaScript changes in a Dynamics 365 model-driven app before uploading them to Dataverse. The CLI launches a dedicated Edge or Chrome session and serves your local files when the app requests mapped JavaScript web resources. Setup requires an installed copy of Edge or Chrome and Node.js 22 or later.
+Test local web resource changes in a Dynamics 365 model-driven app before uploading them to Dataverse. The CLI launches a dedicated Edge or Chrome session and serves your local files when the app requests mapped web resources. Setup requires an installed copy of Edge or Chrome and Node.js 22 or later.
 
 ## Get started
 
@@ -11,7 +11,7 @@ npm install --save-dev dataverse-dev-proxy@beta
 npx dataverse-dev-proxy init
 ```
 
-Edit `dataverse-dev.json` with your environment, app URL, and JavaScript mappings.
+Edit `dataverse-dev.json` with your environment, app URL, and web resource mappings.
 
 ```json
 {
@@ -19,7 +19,9 @@ Edit `dataverse-dev.json` with your environment, app URL, and JavaScript mapping
   "startUrl": "https://yourorg.crm11.dynamics.com/main.aspx?appid=YOUR_APP_ID",
   "browser": "msedge",
   "webResources": [
-    { "name": "new_/account.js", "file": "./dist/account.js" }
+    { "name": "new_/account.js", "file": "./dist/account.js" },
+    { "name": "new_/styles.css", "file": "./dist/styles.css" },
+    { "name": "new_/settings", "file": "./dist/settings", "contentType": "application/json" }
   ]
 }
 ```
@@ -39,7 +41,9 @@ Sign in to the launched browser and open the form or feature that loads the web 
 | `startUrl` | Optional app URL on the same origin. Defaults to the environment root. |
 | `browser` | `msedge` (default) or `chrome`. |
 | `profile` | Optional name for a dedicated browser session. |
-| `webResources` | One or more JavaScript mappings. Use the Dataverse logical name without the `WebResources/` prefix. Names are case-insensitive. Each `file` is an absolute path or a path relative to the config file. For TypeScript projects, point it at the compiled JavaScript. |
+| `webResources` | One or more mappings. Use the Dataverse logical name without the `WebResources/` prefix. Names are case-insensitive. Each `file` is an absolute path or a path relative to the config file. For TypeScript projects, point it at the compiled JavaScript. |
+
+Both the logical `name` and local `file` can be extensionless. The proxy uses the optional `contentType` first, then looks for a recognized extension on the logical name and then the local file. It falls back to `application/octet-stream` when neither extension is recognized.
 
 The CLI looks for `dataverse-dev.json` in the current directory. Pass `--config <path>` to use another file.
 

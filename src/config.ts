@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { MIMEType } from "node:util";
 import { validResourceName } from "./resource-url.js";
 
 export const configName = "dataverse-dev.json";
@@ -11,6 +12,7 @@ export interface Config {
   profile?: string;
   directory: string;
   webResources: Map<string, string>;
+  contentTypes?: Map<string, string>;
 }
 
 export function parseProfile(value: unknown): string {
@@ -54,22 +56,34 @@ export function parseConfig(value: unknown, configPath: string): Config {
 
   const directory = dirname(resolve(configPath));
   const webResources = new Map<string, string>();
+  const contentTypes = new Map<string, string>();
   for (const [index, mapping] of value.webResources.entries()) {
     const field = "webResources[" + index + "]";
     if (!isObject(mapping) || typeof mapping.name !== "string"
       || mapping.name !== mapping.name.trim() || !validResourceName(mapping.name)) {
-      throw new Error(field + ".name must be a logical JavaScript web resource name.");
+      throw new Error(field + ".name must be a logical web resource name.");
     }
     if (typeof mapping.file !== "string" || !mapping.file.trim() || mapping.file.includes("\0")) {
       throw new Error(field + ".file must be a local file path.");
     }
     const name = mapping.name.toLowerCase();
     if (webResources.has(name)) throw new Error("Duplicate web resource mapping: " + mapping.name);
+    if (mapping.contentType !== undefined) {
+      const type = mapping.contentType;
+      if (typeof type !== "string" || !/^[!-~][ -~]*$/u.test(type)) {
+        throw new Error(field + ".contentType must be a valid MIME type.");
+      }
+      try {
+        contentTypes.set(name, new MIMEType(type).toString());
+      } catch {
+        throw new Error(field + ".contentType must be a valid MIME type.");
+      }
+    }
     webResources.set(name, resolve(directory, mapping.file));
   }
 
   const profile = value.profile === undefined ? undefined : parseProfile(value.profile);
-  return { origin: environment.origin, startUrl: startUrl.href, browser, profile, directory, webResources };
+  return { origin: environment.origin, startUrl: startUrl.href, browser, profile, directory, webResources, contentTypes };
 }
 
 export async function loadConfig(path: string): Promise<Config> {

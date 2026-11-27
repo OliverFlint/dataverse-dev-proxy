@@ -75,7 +75,7 @@ test("matches versioned and unversioned Dataverse URLs and ignores queries", () 
   }
 });
 
-test("rejects other origins, routes, extensions and malformed escapes", () => {
+test("rejects other origins, routes and malformed escapes", () => {
   for (const url of [
     origin + ".example.org/WebResources/" + name,
     origin + ":444/WebResources/" + name,
@@ -83,10 +83,36 @@ test("rejects other origins, routes, extensions and malformed escapes", () => {
     origin + "/prefix/WebResources/" + name,
     origin + "/WebResources/new_%2Fforms/account.js",
     origin + "/WebResources/new_/forms/%ZZ.js",
-    origin + "/WebResources/new_/forms/account.css",
+    origin + "/WebResources/new_//account.css",
   ]) {
     assert.equal(resourceName(new URL(url), origin), undefined, url);
   }
+});
+
+test("serves resources with other extensions and extensionless names", async t => {
+  const dir = await fixture(t);
+  const bytes = Buffer.from([0, 255, 137]);
+  const cases = [
+    { name: "new_/style.CSS", file: "style", expected: "text/css" },
+    { name: "new_/icon", file: "icon.png", expected: "image/png" },
+    { name: "new_/data", file: "data", expected: "application/octet-stream" },
+    { name: "new_/custom", file: "custom", contentType: "text/plain", expected: "text/plain" },
+  ];
+  const config = parseConfig({ ...settings, webResources: cases }, join(dir, "config.json"));
+  for (const { name, file, expected } of cases) {
+    await writeFile(join(dir, file), bytes);
+    await handleRoute({
+      request: () => ({ method: () => "GET", url: () => origin + "/%7B42%7D/WebResources/" + name }),
+      fulfill: async response => {
+        assert.equal(response.contentType, expected);
+        assert.deepEqual(response.body, bytes);
+      },
+      continue: async () => assert.fail("Expected a mapped response"),
+    }, config, { info() {}, warn() {} });
+  }
+  assert.throws(() => parseConfig({
+    ...settings, webResources: [{ name, file: "account", contentType: "text/plain\r\nX-Test: yes" }],
+  }, "config.json"), /contentType/);
 });
 
 test("applies defaults and resolves files relative to the config", () => {

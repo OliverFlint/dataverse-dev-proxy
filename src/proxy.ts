@@ -1,8 +1,32 @@
 import { open, stat } from "node:fs/promises";
+import { extname } from "node:path";
 import { chromium, type BrowserContext, type Route } from "playwright";
 import { browserProfilePath } from "./browser-profile.js";
 import { errorMessage, type Config } from "./config.js";
 import { resourceName } from "./resource-url.js";
+
+const contentTypes = new Map([
+  [".js", "application/javascript; charset=utf-8"],
+  [".mjs", "application/javascript; charset=utf-8"],
+  [".css", "text/css"],
+  [".html", "text/html"],
+  [".htm", "text/html"],
+  [".json", "application/json"],
+  [".map", "application/json"],
+  [".xml", "application/xml"],
+  [".xsl", "application/xml"],
+  [".txt", "text/plain"],
+  [".svg", "image/svg+xml"],
+  [".png", "image/png"],
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".gif", "image/gif"],
+  [".ico", "image/x-icon"],
+  [".webp", "image/webp"],
+  [".woff", "font/woff"],
+  [".woff2", "font/woff2"],
+  [".wasm", "application/wasm"],
+]);
 
 export async function readLocalFile(path: string): Promise<Buffer> {
   if (!(await stat(path)).isFile()) throw new Error("Expected a regular file.");
@@ -30,8 +54,9 @@ export async function checkFiles(config: Config): Promise<string[]> {
 export async function handleRoute(route: Route, config: Config, log = console): Promise<void> {
   const request = route.request();
   const name = resourceName(new URL(request.url()), config.origin);
-  const path = name && config.webResources.get(name.toLowerCase());
-  if (request.method() !== "GET" || !path) {
+  const key = name?.toLowerCase();
+  const path = key && config.webResources.get(key);
+  if (request.method() !== "GET" || !key || !path) {
     await route.continue();
     return;
   }
@@ -47,7 +72,10 @@ export async function handleRoute(route: Route, config: Config, log = console): 
 
   await route.fulfill({
     status: 200,
-    contentType: "application/javascript; charset=utf-8",
+    contentType: config.contentTypes?.get(key)
+      ?? contentTypes.get(extname(key))
+      ?? contentTypes.get(extname(path).toLowerCase())
+      ?? "application/octet-stream",
     headers: { "cache-control": "no-store" },
     body,
   });
