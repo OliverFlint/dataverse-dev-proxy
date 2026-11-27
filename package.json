@@ -1,0 +1,41 @@
+{
+  "name": "dataverse-dev-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serve local JavaScript in a Dataverse development browser session",
+  "type": "module",
+  "bin": {
+    "dataverse-dev-proxy": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test",
+    "start": "node dist/cli.js start",
+    "validate": "node dist/cli.js validate",
+    "init": "node dist/cli.js init",
+    "clear-profile": "node dist/cli.js clear-profile",
+    "clear-profiles": "node dist/cli.js clear-profiles",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "dataverse",
+    "dynamics-365",
+    "playwright",
+    "web-resources"
+  ],
+  "license": "UNLICENSED",
+  "dependencies": {
+    "playwright": "1.65.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

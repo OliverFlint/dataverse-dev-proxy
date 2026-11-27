@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.browser-profile/
+dataverse-dev.json
+*.tgz
+sample/
