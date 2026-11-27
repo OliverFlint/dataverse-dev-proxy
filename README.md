@@ -1,20 +1,17 @@
 # Dataverse Dev Proxy
 
-Develop JavaScript for Dynamics 365 model-driven apps by serving local builds in a dedicated Edge or Chrome session. The proxy runs inside that browser session. It uses the app's existing web resource requests and requires no HTTPS interception certificate or Dataverse configuration changes.
+Test local JavaScript changes in a Dynamics 365 model-driven app before uploading them to Dataverse. The CLI launches a dedicated Edge or Chrome session and serves your local files when the app requests mapped JavaScript web resources. Setup requires an installed copy of Edge or Chrome and Node.js 22 or later.
 
-## Setup on Windows
+## Get started
 
-Use Node.js 22 or later and an installed copy of Microsoft Edge or Google Chrome.
+From your Dataverse project, install the CLI as a development dependency and generate a starter config.
 
-```powershell
-git clone https://github.com/OliverFlint/dataverse-dev-proxy.git
-Set-Location dataverse-dev-proxy
-npm.cmd ci
-npm.cmd run build
-npm.cmd run init
+```sh
+npm install --save-dev dataverse-dev-proxy
+npx dataverse-dev-proxy init
 ```
 
-Edit the generated `dataverse-dev.json` with your environment, model-driven app URL and local JavaScript mappings.
+Edit `dataverse-dev.json` with your environment, app URL, and JavaScript mappings.
 
 ```json
 {
@@ -22,54 +19,75 @@ Edit the generated `dataverse-dev.json` with your environment, model-driven app 
   "startUrl": "https://yourorg.crm11.dynamics.com/main.aspx?appid=YOUR_APP_ID",
   "browser": "msedge",
   "webResources": [
-    { "name": "new_/account.js", "file": "../my-dataverse-project/dist/account.js" }
+    { "name": "new_/account.js", "file": "./dist/account.js" }
   ]
 }
 ```
 
-- `environment` is the HTTPS origin of the development environment.
-- `startUrl` is optional and defaults to the environment root. Use a URL on the same origin.
-- `browser` defaults to `msedge`. Use `chrome` for Google Chrome.
-- Each `name` is the JavaScript web resource's logical name in Dataverse, matched case-insensitively. Use the name without the `WebResources/` prefix. Each `file` is an absolute path or a path relative to the config file. If your source is TypeScript, map its JavaScript build output.
-
-```powershell
-npm.cmd run validate
-npm.cmd start
+```sh
+npx dataverse-dev-proxy validate
+npx dataverse-dev-proxy start
 ```
 
-Sign in through the launched browser. Open the form or feature that loads the mapped resource. The terminal prints `[local]` when it serves a replacement. Rebuild or edit the file and reload the form or page to pick up the next version. The proxy reads the file on every matching request. Restart the CLI after changing the JSON config.
+Sign in to the launched browser and open the form or feature that loads the web resource. The terminal logs `[local]` when the proxy serves your file. After editing or rebuilding the file, reload the form or page to pick up the change. Restart the CLI after editing the config. Close the browser or press Ctrl+C to stop.
 
-Close the browser or press Ctrl+C to stop. The ignored `.browser-profile/` folder beside the config holds the dedicated sessions and sign-in state. Keep it local and use only one running instance per profile. To use the config in a different Git repo, ignore `.browser-profile/` there as well.
+## Configuration
 
-## Named browser profiles
+| Field | Description |
+| --- | --- |
+| `environment` | Required HTTPS origin of your Dataverse environment. |
+| `startUrl` | Optional app URL on the same origin. Defaults to the environment root. |
+| `browser` | `msedge` (default) or `chrome`. |
+| `profile` | Optional name for a dedicated browser session. |
+| `webResources` | One or more JavaScript mappings. Use the Dataverse logical name without the `WebResources/` prefix. Names are case-insensitive. Each `file` is an absolute path or a path relative to the config file. For TypeScript projects, point it at the compiled JavaScript. |
 
-Use a separate profile for each account you sign in with. Launch two named sessions in separate terminals to work with both accounts at once.
+The CLI looks for `dataverse-dev.json` in the current directory. Pass `--config <path>` to use another file.
 
-```powershell
-npm.cmd start -- --profile sales
-npm.cmd start -- --profile support
-npm.cmd run clear-profile -- --profile sales
+```sh
+npx dataverse-dev-proxy start --config ./config/dataverse-dev.json
 ```
 
-Set `"profile": "sales"` in the JSON config to select it by default. The command-line option overrides that setting. Profile names contain 1–64 lowercase letters, digits, hyphens or underscores and start with a letter or digit. Named sessions are stored per browser in `.browser-profile/named/`. With no name selected, the CLI uses the existing `.browser-profile/<browser>/` session.
+## Browser profiles
 
-## Commands
+Sign-ins persist in `.browser-profile/` beside the config file. Add that directory to your project's `.gitignore`. Use one running browser per profile. To keep separate sign-ins, run these commands in separate terminals.
 
-Close the proxy browser before clearing profiles. Clearing a profile deletes its cookies and saved sign-in state. You’ll need to sign in again the next time you launch that browser.
-
-```powershell
-npm.cmd run clear-profile
-npm.cmd run clear-profiles
+```sh
+npx dataverse-dev-proxy start --profile sales
+npx dataverse-dev-proxy start --profile support
 ```
 
-`clear-profile` deletes the selected session for the browser in the config. `clear-profiles` deletes all default and named Edge and Chrome profiles beside the config path, even if the config file is missing. Both commands accept `--config` and can be run again if the profiles are already gone.
+Set `"profile": "sales"` in the config to make it the default. `--profile` overrides that setting for `start` and `clear-profile`. Names use 1–64 lowercase letters, digits, hyphens or underscores and start with a letter or digit. Named profiles are specific to each browser. When no name is selected, the CLI uses that browser's default proxy profile.
 
-Use `npm.cmd run init`, `npm.cmd run validate`, or `npm.cmd start` from this checkout after building. The package exposes the same commands as the `dataverse-dev-proxy` executable when installed locally. Use `--config` to specify another JSON file, for example `npm.cmd start -- --config D:\work\dataverse-dev.json`. The default config is relative to the current directory. `init` refuses to overwrite an existing config.
+Close the relevant proxy browser before clearing profiles. Clearing a profile deletes its cookies and saved sign-ins.
 
-`validate` exits with an error if any mapped file is missing, unreadable or a directory. `start` warns about those files but lets you continue. A failed file read at request time logs `[upstream]` and lets Dataverse handle the request. A later request can use the local file once it is available.
+```sh
+npx dataverse-dev-proxy clear-profile --profile sales
+npx dataverse-dev-proxy clear-profiles
+```
 
-Only mapped GET requests to the configured origin are replaced. Both `/WebResources/<name>` and `/%7B<version>%7D/WebResources/<name>` are supported. The browser context blocks service workers and Playwright routing disables its HTTP cache so page reloads reach the route handler. [Microsoft web resource URLs](https://learn.microsoft.com/power-apps/developer/model-driven-apps/web-resources) · [Playwright network routing](https://playwright.dev/docs/network)
+## Command reference
 
-## Tests
+| Command | What it does |
+| --- | --- |
+| `init` | Creates a starter config and refuses to overwrite an existing file. |
+| `validate` | Checks the config and reports missing or unreadable mapped files. |
+| `start` | Launches the development browser. If a mapped file is unavailable at startup, it warns and retries on matching requests. |
+| `clear-profile` | Clears the selected profile for the configured browser. |
+| `clear-profiles` | Clears all named and default proxy profiles beside the config path, even if the config file is missing. |
 
-Run `npm.cmd test` to compile the CLI and run the Node.js tests. The unit tests do not need a browser or a Dynamics account.
+Run `npx dataverse-dev-proxy --help` for the available options.
+
+## How routing works
+
+The proxy replaces matching GET requests inside the dedicated browser session. It supports both `/WebResources/<name>` and versioned `/%7B<version>%7D/WebResources/<name>` URLs on the configured origin. If a local file can't be read, the terminal logs `[upstream]` and Dataverse handles the request. The session blocks service workers and disables the HTTP cache so reloads reach the route handler. Setup requires no HTTPS interception certificate or Dataverse configuration changes.
+
+## Develop from source
+
+```sh
+git clone https://github.com/OliverFlint/dataverse-dev-proxy.git
+cd dataverse-dev-proxy
+npm ci
+npm test
+```
+
+`npm test` compiles the CLI and runs the tests without a browser or Dataverse account. After building, use `npm run init`, `npm run validate`, and `npm start` to run the checkout.
