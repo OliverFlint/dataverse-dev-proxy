@@ -2,6 +2,8 @@
 
 Test local web resource changes in a Dynamics 365 model-driven app before uploading them to Dataverse. The CLI launches a dedicated Edge or Chrome session and serves your local files when the app requests mapped web resources. Setup requires an installed copy of Edge or Chrome and Node.js 22 or later.
 
+The CLI has been tested on Windows. macOS and Linux are untested.
+
 ## Get started
 
 From your Dataverse project, install the CLI as a development dependency and generate a starter config.

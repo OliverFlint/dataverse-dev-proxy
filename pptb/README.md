@@ -1,10 +1,12 @@
-# Dataverse Dev Proxy
+# Dataverse Dev Proxy (PPTB)
 
 Test local web resource changes in a Dataverse model-driven app before uploading them. Configure your mappings in Power Platform ToolBox, then open a dedicated Edge or Chrome session that serves local files for matching web resource requests. Edit or rebuild a local file and reload the app to see your changes.
 
+The tool has been tested on Windows. macOS and Linux are untested.
+
 ## Requirements
 
-- Power Platform ToolBox Desktop 1.2.7 or later on Windows.
+- Power Platform ToolBox Desktop 1.2.7 or later.
 - Node.js 22 or later, with npm and npx on PATH, and Microsoft Edge or Google Chrome installed.
 - A Dataverse development environment and permission to sign in to its model-driven app.
 - An active PPTB connection to that environment if you want to look up web resources. You can also enter logical names manually.
@@ -47,12 +49,12 @@ The tool uses PPTB’s Dataverse API for lookup and its filesystem API for proje
 
 ## Troubleshooting
 
-| Symptom | What to check |
-| --- | --- |
-| Access denied when opening files | Use **Open project** to select the folder and grant PPTB access. |
-| Lookup fails or returns no results | Check that the active PPTB connection matches the project origin and can read web resources. Try a shorter search or use **Browse all**. |
-| The terminal shows `[upstream]` | Check the mapped path and build output. The proxy falls back to Dataverse when it cannot read the local file. |
-| The proxy fails to launch | Check the PPTB terminal. Confirm Node.js, npm, npx, and the chosen browser are available, and close any session already using the same profile. |
+| Symptom                            | What to check                                                                                                                                   |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access denied when opening files   | Use **Open project** to select the folder and grant PPTB access.                                                                                |
+| Lookup fails or returns no results | Check that the active PPTB connection matches the project origin and can read web resources. Try a shorter search or use **Browse all**.        |
+| The terminal shows `[upstream]`    | Check the mapped path and build output. The proxy falls back to Dataverse when it cannot read the local file.                                   |
+| The proxy fails to launch          | Check the PPTB terminal. Confirm Node.js, npm, npx, and the chosen browser are available, and close any session already using the same profile. |
 
 Report issues with your PPTB version, Node.js version, browser, and reproduction steps. [GitHub issues](https://github.com/OliverFlint/dataverse-dev-proxy/issues)
 

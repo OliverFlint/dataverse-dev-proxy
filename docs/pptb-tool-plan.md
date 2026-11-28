@@ -4,7 +4,7 @@
 
 The [design and plan review](pptb-tool-design.md) covers the screen layout, config round-tripping, and the launch and cleanup tests that determine the first beta's session controls.
 
-Build a Power Platform ToolBox (PPTB) Desktop tool for editing Dataverse web resource mappings and starting a dedicated Edge or Chrome development session. Use Windows Desktop for the first beta. Keep `dataverse-dev.json` compatible with the existing CLI so developers can use either interface with the same project.
+Build a Power Platform ToolBox (PPTB) Desktop tool for editing Dataverse web resource mappings and starting a dedicated Edge or Chrome development session. Use Windows for initial testing. Keep the mapping files compatible with the CLI so developers can use either interface with the same project.
 
 ## 1. Validate browser launch and cleanup
 

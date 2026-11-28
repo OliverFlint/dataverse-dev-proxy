@@ -2,7 +2,7 @@
 
 **Status** Draft for review
 
-The tool opens a Dataverse project, edits its web resource mappings, and starts the existing proxy in a dedicated Edge or Chrome session. The first target is PPTB Desktop on Windows. The CLI and the tool share the project's `dataverse-dev.json`, so developers can use either interface with the same mappings and browser profiles.
+The tool opens a Dataverse project, edits its web resource mappings, and starts the existing proxy in a dedicated Edge or Chrome session. It runs in PPTB Desktop and has been tested on Windows. macOS and Linux are untested. The CLI and the tool share the project's JSON mapping files and browser profiles.
 
 ## Plan review
 
