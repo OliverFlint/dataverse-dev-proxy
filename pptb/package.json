@@ -1,0 +1,56 @@
+{
+  "name": "@oliverflint/dataverse-dev-proxy-pptb",
+  "version": "0.1.0-beta.0",
+  "displayName": "Dataverse Dev Proxy",
+  "description": "Test and debug local web resources in a Dataverse development environment.",
+  "main": "index.html",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "contributors": [
+    {
+      "name": "Oliver Flint",
+      "url": "https://github.com/OliverFlint"
+    }
+  ],
+  "configurations": {
+    "repository": "https://github.com/OliverFlint/dataverse-dev-proxy",
+    "website": "https://github.com/OliverFlint/dataverse-dev-proxy",
+    "readmeUrl": "https://raw.githubusercontent.com/OliverFlint/dataverse-dev-proxy/main/pptb/README.md"
+  },
+  "features": {
+    "connections": {
+      "min": 0,
+      "max": 1
+    },
+    "minAPI": "1.2.7"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && vite build",
+    "dev": "vite",
+    "dev-watch": "vite build --mode development --watch",
+    "validate": "pptb-validate",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@pptb/types": "^1.2.8",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^5.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
