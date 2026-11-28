@@ -36,12 +36,12 @@ Proxy stopped                              [Save] [Validate] [Start proxy]
 - **Add mapping** and row edit open a small form with logical name, local file picker, and optional content type. Show field errors beside the input. Removing a row changes the draft until the user saves.
 - **Validate** checks the current draft. Invalid names, duplicate mappings, invalid MIME types, and an app URL on a different origin block launch. Missing build output is a warning. Explain that matching requests go to Dataverse until the file becomes readable.
 - **Start proxy** runs the saved configuration. If edits are pending, provide **Save and start**. During a session, show the target origin, browser, and profile used at launch. Edits to source files take effect on the next request. Config edits take effect on the next launch.
-- **Show terminal** opens the session log while the browser runs. The first version uses the terminal for local hits, upstream fallbacks, and errors. Keep session status in text and use PPTB theme colours for light and dark modes. At narrow widths, stack the environment controls and open mapping details in the edit form.
+- PPTB’s built-in terminal shows local hits, upstream fallbacks, and errors. The editor follows PPTB’s light and dark themes. At narrow widths, the environment fields stack and the editable mapping table scrolls horizontally.
 
 ## Runtime and storage
 
-1. **PPTB tool UI** reads and writes the project config through the File System API and stores recent project paths through the Settings API. Read the current file before saving and offer **Reload** or **Keep editing** if it changed externally. Preserve relative paths against the config directory. When a picked file is on another Windows drive, store its absolute path. [File System API](https://docs.powerplatformtoolbox.com/tool-development/api-reference/filesystem-api) · [PPTB API reference](https://docs.powerplatformtoolbox.com/tool-development/api-reference)
-2. **Terminal adapter** creates a terminal scoped to the tool instance with the selected project as its working directory. It runs `npx --yes --package=dataverse-dev-proxy@0.1.0-beta.3 -- dataverse-dev-proxy start` from the folder containing `dataverse-dev.json`. The pinned runner can be downloaded to npm's cache on first use. The host needs Node.js 22+, npm, and npx on PATH. Verify that the Desktop terminal permits the command in the installed prototype.
+1. **PPTB tool UI** uses the File System API to select a project folder and read or write its config. It checks for external changes before saving and offers to reload the file if needed. Files picked within the project use relative paths. Files picked elsewhere use absolute paths. [File System API](https://docs.powerplatformtoolbox.com/tool-development/api-reference/filesystem-api)
+2. **Terminal adapter** creates a terminal scoped to the tool instance with the selected project as its working directory. It runs `npx --yes --prefer-online --package=@oliverflint/dataverse-dev-proxy@latest -- dataverse-dev-proxy start` from the folder containing `dataverse-dev.json`. npm checks the registry for the current `latest` tag and downloads the runner to its cache as needed. The host needs Node.js 22+, npm, and npx on PATH.
 3. **CLI and Playwright** read the saved config, open the named or default project profile, and intercept matching GET requests in that browser on the configured origin. The runner keeps binary file handling, content type resolution, upstream fallback, the Chromium sandbox, and native viewport resizing. Profiles stay in the project's existing `.browser-profile/` directory. For the proxy's own checkout, the terminal adapter adds `--prefix ./pptb` to resolve the published package while keeping the checkout root as the working directory. [Current proxy implementation](../src/proxy.ts)
 
 ### Session states
@@ -50,7 +50,7 @@ Proxy stopped                              [Save] [Validate] [Start proxy]
 | --- | --- |
 | Ready | Show the selected target. Enable Start when the saved config is valid. |
 | Starting | Disable duplicate launches. Show the terminal and surface any startup failure. |
-| Running | Show the launch target and **Show terminal**. In the initial version, close the browser to stop. |
+| Running | Follow the session in PPTB’s built-in terminal. Close the browser to stop. |
 | Stopped | Allow a new launch after the CLI exits. A zero exit alone does not confirm that the browser ever started. |
 | Failed | Show the error and offer a retry after the CLI exits. Keep the terminal available for diagnosis. |
 | Status unknown | If the terminal disconnects, ask the user to check whether the browser is still open before launching the same profile again. |

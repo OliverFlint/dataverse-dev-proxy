@@ -3,8 +3,9 @@ import WebResourcePicker from "./WebResourcePicker";
 import ContentTypeField from "./ContentTypeField";
 import JsonEditor from "./JsonEditor";
 
-const runner = "--package=dataverse-dev-proxy@0.1.0-beta.3 -- dataverse-dev-proxy";
+const runnerPackage = "@oliverflint/dataverse-dev-proxy";
 const configName = "dataverse-dev.json";
+const configFilePattern = /^[a-z0-9][a-z0-9_. -]*\.json$/iu;
 const profileNamePattern = /^[a-z0-9][a-z0-9_-]{0,63}$/u;
 
 type Mapping = Record<string, unknown> & { name?: string; file?: string; contentType?: string };
@@ -15,7 +16,7 @@ type Config = Record<string, unknown> & {
   profile?: string;
   webResources: Mapping[];
 };
-type Project = { directory: string; original?: string; config: Config; dirty: boolean; raw?: string };
+type Project = { directory: string; fileName: string; original?: string; config: Config; dirty: boolean; raw?: string };
 
 const projectPath = (directory: string, name: string) => directory.replace(/[\\/]+$/u, "") + "/" + name;
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -64,6 +65,8 @@ function validateDraft(config: Config) {
 export default function App() {
   const api = window.toolboxAPI;
   const [project, setProject] = useState<Project>();
+  const [configPicker, setConfigPicker] = useState<{ directory: string; create: boolean; files: string[] }>();
+  const [selectedConfig, setSelectedConfig] = useState(configName);
   const [view, setView] = useState<"editor" | "json">("editor");
   const terminalId = useRef<string>();
   const [lookup, setLookup] = useState<number>();
@@ -169,10 +172,13 @@ export default function App() {
     return await api.fileSystem.exists(path) ? api.fileSystem.readText(path) : undefined;
   }
 
-  async function openProject(directory: string, create = false) {
-    const original = await readText(projectPath(directory, configName));
+  async function openProject(directory: string, fileName: string, create = false) {
+    if (!configFilePattern.test(fileName)) {
+      throw new Error("Use a .json filename starting with a letter or number. Other characters can be letters, numbers, spaces, dots, underscores, or hyphens.");
+    }
+    const original = await readText(projectPath(directory, fileName));
     if (original === undefined && !create) {
-      throw new Error("No dataverse-dev.json in that folder. Use New config to create it.");
+      throw new Error("Could not find " + fileName + ". Choose another config or create a new one.");
     }
     let config: Config = { environment: "", browser: "msedge", webResources: [] };
     let parseError: string | undefined;
@@ -183,7 +189,8 @@ export default function App() {
         parseError = message(error);
       }
     }
-    setProject({ directory, original, config, dirty: original === undefined, raw: original });
+    setProject({ directory, fileName, original, config, dirty: original === undefined, raw: original });
+    setConfigPicker(undefined);
     setView(parseError ? "json" : "editor");
     inform(parseError ?? (create && original !== undefined ? "Opened the existing configuration." : ""), !!parseError);
   }
@@ -194,10 +201,18 @@ export default function App() {
 
   async function chooseProject(create: boolean) {
     if (!canSwitch()) return;
-    const path = await api.fileSystem.selectPath({
+    const directory = await api.fileSystem.selectPath({
       type: "folder", title: "Select a Dataverse project", defaultPath: project?.directory,
     });
-    if (path) await openProject(path, create);
+    if (!directory) return;
+    const entries = create ? [] : await api.fileSystem.readDirectory(directory);
+    const files = entries
+      .filter(entry => entry.type === "file" && configFilePattern.test(entry.name)
+        && !/^(package(?:-lock)?|tsconfig(?:\..+)?|npm-shrinkwrap)\.json$/iu.test(entry.name))
+      .map(entry => entry.name).sort();
+    setSelectedConfig(create || files.includes(configName) ? configName : files[0] ?? "");
+    setConfigPicker({ directory, create, files });
+    inform("");
   }
 
   function edit(update: (config: Config) => Config) {
@@ -251,10 +266,10 @@ export default function App() {
     if (!current.dirty) return current;
     const config = current.raw === undefined ? current.config : parseConfigText(current.raw);
     validateDraft(config);
-    const path = projectPath(current.directory, configName);
+    const path = projectPath(current.directory, current.fileName);
     if (await readText(path) !== current.original) {
       if (window.confirm("The config changed on disk. Reload it and discard this draft?")) {
-        await openProject(current.directory);
+        await openProject(current.directory, current.fileName);
       }
       return;
     }
@@ -271,18 +286,20 @@ export default function App() {
     if (profile !== undefined && (command !== "start" || !profileNamePattern.test(profile))) {
       throw new Error("Invalid launch profile.");
     }
-    const { directory, original } = current;
-    if (await readText(projectPath(directory, configName)) !== original) {
+    const { directory, fileName, original } = current;
+    if (!configFilePattern.test(fileName)) throw new Error("Invalid config filename.");
+    if (await readText(projectPath(directory, fileName)) !== original) {
       throw new Error("The config changed on disk. Reopen the project before running the proxy.");
     }
     const manifest = await readText(projectPath(directory, "package.json"));
     const isProxyCheckout = manifest !== undefined
-      && JSON.parse(manifest.replace(/^\uFEFF/u, ""))?.name === "dataverse-dev-proxy";
+      && JSON.parse(manifest.replace(/^\uFEFF/u, ""))?.name === runnerPackage;
     if (isProxyCheckout && !(await api.fileSystem.exists(projectPath(directory, "pptb/package.json")))) {
       throw new Error("The proxy checkout needs its pptb folder to resolve the published runner.");
     }
     // Resolve npm packages outside the runner's own project while retaining the terminal cwd.
-    const executable = "npx --yes " + (isProxyCheckout ? "--prefix ./pptb " : "") + runner;
+    const executable = "npx --yes --prefer-online " + (isProxyCheckout ? "--prefix ./pptb " : "")
+      + "--package=" + runnerPackage + "@latest -- dataverse-dev-proxy";
     const previousTerminal = terminalId.current;
     if (previousTerminal && await api.terminal.get(previousTerminal)) await api.terminal.close(previousTerminal);
     terminalId.current = undefined;
@@ -294,7 +311,8 @@ export default function App() {
       : "Validating the saved configuration…");
     let result;
     try {
-      result = await api.terminal.execute(terminal.id, executable + " " + command + (profile ? " --profile " + profile : ""));
+      result = await api.terminal.execute(terminal.id,
+        executable + " " + command + ' --config "' + fileName + '"' + (profile ? " --profile " + profile : ""));
     } catch (error) {
       throw new Error("Terminal disconnected or rejected the command. Check whether the browser is still open before restarting. " + message(error));
     }
@@ -313,13 +331,37 @@ export default function App() {
   return <main>
     <header>
       <div><h1>Dataverse Dev Proxy</h1><p id="project">{project
-        ? projectPath(project.directory, configName) : "Choose a trusted local project to begin."}</p></div>
+        ? projectPath(project.directory, project.fileName) : "Choose a trusted local project to begin."}</p></div>
       <div className="actions">
         <button disabled={!api || busy} onClick={() => void perform(() => chooseProject(false))}>Open project…</button>
         <button disabled={!api || busy} onClick={() => void perform(() => chooseProject(true))}>New config…</button>
       </div>
     </header>
-    {project && <form onSubmit={event => event.preventDefault()}>
+    {configPicker && <section aria-labelledby="config-picker-title">
+      <h2 id="config-picker-title">{configPicker.create ? "Name the config" : "Choose a mapping file"}</h2>
+      <p>{configPicker.directory}</p>
+      <form onSubmit={event => {
+        event.preventDefault();
+        void perform(() => openProject(configPicker.directory, selectedConfig, configPicker.create));
+      }}>
+        {configPicker.create
+          ? <label>Filename<input value={selectedConfig} disabled={busy}
+              onChange={event => setSelectedConfig(event.target.value)} /></label>
+          : configPicker.files.length > 0
+            ? <label>Mapping file<select disabled={busy} value={selectedConfig}
+                onChange={event => setSelectedConfig(event.target.value)}>
+                {configPicker.files.map(file => <option key={file}>{file}</option>)}
+              </select></label>
+            : <p>No supported JSON filenames in this folder. Use New config to create one.</p>}
+        <div className="actions config-picker-actions">
+          <button type="button" disabled={busy} onClick={() => setConfigPicker(undefined)}>Cancel</button>
+          <button type="submit" className="primary" disabled={busy || !selectedConfig}>
+            {configPicker.create ? "Continue" : "Open config"}
+          </button>
+        </div>
+      </form>
+    </section>}
+    {project && !configPicker && <form onSubmit={event => event.preventDefault()}>
       <nav className="editor-tabs" aria-label="Configuration views">
         <button type="button" aria-pressed={view === "editor"} disabled={busy}
           onClick={() => showEditor(project)}>Mapping editor</button>

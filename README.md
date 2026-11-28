@@ -4,12 +4,14 @@ Test local web resource changes in a Dynamics 365 model-driven app before upload
 
 ## Get started
 
-From your Dataverse project, install the beta as a development dependency and generate a starter config.
+From your Dataverse project, install the CLI as a development dependency and generate a starter config.
 
 ```sh
-npm install --save-dev dataverse-dev-proxy@beta
-npx dataverse-dev-proxy init
+npm install --save-dev @oliverflint/dataverse-dev-proxy
+npx @oliverflint/dataverse-dev-proxy init
 ```
+
+The installed executable is still named `dataverse-dev-proxy`. The unscoped npm package has been unpublished. If your project depends on it, run `npm uninstall dataverse-dev-proxy` before installing the scoped package. Your config and browser profiles carry over.
 
 Edit `dataverse-dev.json` with your environment, app URL, and web resource mappings.
 
@@ -27,8 +29,8 @@ Edit `dataverse-dev.json` with your environment, app URL, and web resource mappi
 ```
 
 ```sh
-npx dataverse-dev-proxy validate
-npx dataverse-dev-proxy start
+npx @oliverflint/dataverse-dev-proxy validate
+npx @oliverflint/dataverse-dev-proxy start
 ```
 
 Sign in to the launched browser and open the form or feature that loads the web resource. The terminal logs `[local]` when the proxy serves your file. After editing or rebuilding the file, reload the form or page to pick up the change. Restart the CLI after editing the config. Close the browser or press Ctrl+C to stop.
@@ -48,7 +50,7 @@ Both the logical `name` and local `file` can be extensionless. The proxy uses th
 The CLI looks for `dataverse-dev.json` in the current directory. Pass `--config <path>` to use another file.
 
 ```sh
-npx dataverse-dev-proxy start --config ./config/dataverse-dev.json
+npx @oliverflint/dataverse-dev-proxy start --config ./config/dataverse-dev.json
 ```
 
 ## Browser profiles
@@ -56,8 +58,8 @@ npx dataverse-dev-proxy start --config ./config/dataverse-dev.json
 Sign-ins persist in `.browser-profile/` beside the config file. Add that directory to your project's `.gitignore`. Use one running browser per profile. To keep separate sign-ins, run these commands in separate terminals.
 
 ```sh
-npx dataverse-dev-proxy start --profile sales
-npx dataverse-dev-proxy start --profile support
+npx @oliverflint/dataverse-dev-proxy start --profile sales
+npx @oliverflint/dataverse-dev-proxy start --profile support
 ```
 
 Set `"profile": "sales"` in the config to make it the default. `--profile` overrides that setting for `start` and `clear-profile`. Names use 1–64 lowercase letters, digits, hyphens or underscores and start with a letter or digit. Named profiles are specific to each browser. When no name is selected, the CLI uses that browser's default proxy profile.
@@ -65,8 +67,8 @@ Set `"profile": "sales"` in the config to make it the default. `--profile` overr
 Close the relevant proxy browser before clearing profiles. Clearing a profile deletes its cookies and saved sign-ins.
 
 ```sh
-npx dataverse-dev-proxy clear-profile --profile sales
-npx dataverse-dev-proxy clear-profiles
+npx @oliverflint/dataverse-dev-proxy clear-profile --profile sales
+npx @oliverflint/dataverse-dev-proxy clear-profiles
 ```
 
 ## Command reference
@@ -79,7 +81,7 @@ npx dataverse-dev-proxy clear-profiles
 | `clear-profile` | Clears the selected profile for the configured browser. |
 | `clear-profiles` | Clears all named and default proxy profiles beside the config path, even if the config file is missing. |
 
-Run `npx dataverse-dev-proxy --help` for the available options.
+Run `npx @oliverflint/dataverse-dev-proxy --help` for the available options.
 
 ## How routing works
 

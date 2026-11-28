@@ -12,7 +12,7 @@ Test local web resource changes in a Dataverse model-driven app before uploading
 ## Get started
 
 1. Install **Dataverse Dev Proxy** from the ToolBox Marketplace and open it from **Installed Tools**.
-2. Select **Open project** to open a folder containing `dataverse-dev.json`, or select **New config** to create one.
+2. Select **Open project**, choose a folder, then choose the JSON mapping file to open. Use **New config** to create a named file in that folder. `dataverse-dev.json` is the default. Use letters, numbers, spaces, dots, underscores, or hyphens in the filename, starting with a letter or number.
 3. Enter your development environment’s HTTPS origin and, optionally, a model-driven app URL on the same origin. **Use PPTB connection** fills in the origin from the active connection.
 4. Add a mapping with the web resource’s logical name, such as `new_/account.js`, and the path to your local build output. Use **Look up…** to search by logical or display name. Paths can be absolute or relative to the config file.
 5. Select **Save and start** or **Start proxy**, then sign in to the browser that opens. Open the form or page that uses the resource and check the PPTB terminal for a `[local]` entry.
@@ -36,9 +36,9 @@ Test local web resource changes in a Dataverse model-driven app before uploading
 
 ## What this tool changes
 
-- **Project config.** **Save** and **Save and start** create or update `dataverse-dev.json` in the selected project folder. The tool checks whether the file changed on disk before saving. Keep a copy or track the config in version control if you need to restore earlier mappings.
+- **Project config.** **Save** and **Save and start** create or update the selected JSON file. **Validate saved config** and **Start proxy** pass that file to the CLI. Relative paths resolve from the config folder, and configs in the same folder share its browser profiles. The tool checks whether the file changed on disk before saving. Keep a copy or track the config in version control if you need to restore earlier mappings.
 - **Local browser data.** Launching the proxy creates or updates the dedicated browser profile under `.browser-profile/` beside the config. That folder can contain cookies and saved sign-ins. Keep it out of source control.
-- **Local npm cache.** The PPTB terminal uses `npx` to run the pinned `dataverse-dev-proxy@0.1.0-beta.3` runner. The first run may need access to the npm registry. No project dependency is required.
+- **Local npm cache.** The PPTB terminal uses `npx` to resolve `@oliverflint/dataverse-dev-proxy@latest` for validation and launch. It checks the npm registry for updates when online and downloads the runner to npm’s cache as needed. No project dependency is required.
 - **Browser responses.** The proxy serves local bytes for mapped GET requests on the configured Dataverse origin, inside the dedicated browser session. The lookup reads web resource names from the matching PPTB connection. The tool does not upload web resources, publish customizations, or write Dataverse records.
 
 ## Data and network use

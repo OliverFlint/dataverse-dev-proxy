@@ -8,13 +8,13 @@ Build a Power Platform ToolBox (PPTB) Desktop tool for editing Dataverse web res
 
 ## 1. Validate browser launch and cleanup
 
-- Build a minimal local PPTB package that opens an existing project config and runs a pinned CLI version with `npx` in a visible terminal through the Desktop Terminal API. Verify launch from a project path containing spaces. Check for Node.js 22+, npm, npx, and an installed browser. [PPTB Terminal API](https://docs.powerplatformtoolbox.com/tool-development/api-reference/toolbox-api#terminal)
+- Build a minimal local PPTB package that opens an existing project config and runs the CLI from npm's `latest` tag with `npx` in a visible terminal through the Desktop Terminal API. Verify launch from a project path containing spaces. Check for Node.js 22+, npm, npx, and an installed browser. [PPTB Terminal API](https://docs.powerplatformtoolbox.com/tool-development/api-reference/toolbox-api#terminal)
 - Reuse the existing Playwright session. Keep its dedicated persistent profile, Chromium sandbox, and native viewport resizing. Use the PPTB connection URL as an optional environment input. Keep browser sign-in in the dedicated browser session.
 - Launch a real model-driven app and verify a mapped file produces a `[local]` hit. Test what happens when the browser, terminal, tool tab, or ToolBox closes. Add an integrated **Stop** control only if the prototype can reliably stop the session it started. If cleanup cannot be verified, keep the terminal visible and document how to stop the session during the beta.
 
 ## 2. Build the project and mapping editor
 
-- Open or create `dataverse-dev.json` in a selected project folder. Use the File System API for file selection and the Settings API for recent projects. Store mappings in the project config. [PPTB API reference](https://docs.powerplatformtoolbox.com/tool-development/api-reference)
+- Open or create `dataverse-dev.json` in a folder selected through the File System API. Store mappings in the project config. [PPTB API reference](https://docs.powerplatformtoolbox.com/tool-development/api-reference)
 - Show the environment origin and app URL before launch. Offer to prefill the origin from a PPTB connection and flag a mismatch when opening an existing config.
 - Edit the logical resource name, local path, and optional `contentType`. Preserve relative paths and share the CLI's rules for invalid names, duplicates, and unreadable files. Support common extensions, custom MIME types, and extensionless resources.
 - Select Edge or Chrome and a named profile. Show startup, local hits, upstream fallbacks, and browser errors in the terminal. Keep profile clearing in the CLI until the tool can confirm that the selected profile is idle.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.0 (2026-11-28)
+
+- First stable CLI release, with local web resource overrides, MIME type configuration, and dedicated Edge and Chrome profiles.
+- The CLI moved to `@oliverflint/dataverse-dev-proxy` on npm, and the unscoped package was unpublished. The executable name remains `dataverse-dev-proxy`.
+
 ## 0.1.0-beta.3 (2026-11-27)
 
 ### Fixed

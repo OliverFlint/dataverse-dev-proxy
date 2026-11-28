@@ -1,6 +1,6 @@
 {
-  "name": "dataverse-dev-proxy",
-  "version": "0.1.0-beta.3",
+  "name": "@oliverflint/dataverse-dev-proxy",
+  "version": "1.0.0",
   "description": "Test and debug local web resources in a Dataverse development environment.",
   "type": "module",
   "bin": {

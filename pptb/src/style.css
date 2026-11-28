@@ -63,6 +63,7 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .primary { background: var(--accent); color: var(--button-ink); border-color: var(--accent); font-weight: 600; }
 footer { justify-content: flex-end; }
+.config-picker-actions { margin-top: 12px; }
 .start-control { display: flex; align-items: stretch; gap: 4px; }
 .start-profiles { position: relative; }
 .start-profiles summary { list-style: none; cursor: pointer; padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
