@@ -40,7 +40,7 @@ The tool has been tested on Windows. macOS and Linux are untested.
 
 - **Project config.** **Save** and **Save and start** create or update the selected JSON file. **Validate saved config** and **Start proxy** pass that file to the CLI. Relative paths resolve from the config folder, and configs in the same folder share its browser profiles. The tool checks whether the file changed on disk before saving. Keep a copy or track the config in version control if you need to restore earlier mappings.
 - **Local browser data.** Launching the proxy creates or updates the dedicated browser profile under `.browser-profile/` beside the config. That folder can contain cookies and saved sign-ins. Keep it out of source control.
-- **Local npm cache.** The PPTB terminal uses `npx` to resolve `@oliverflint/dataverse-dev-proxy@latest` for validation and launch. It checks the npm registry for updates when online and downloads the runner to npm’s cache as needed. No project dependency is required.
+- **Local npm cache.** The PPTB terminal uses `npx` to run `@oliverflint/dataverse-dev-proxy@1.0.0` for validation and launch. npm downloads the pinned version to its cache as needed.
 - **Browser responses.** The proxy serves local bytes for mapped GET requests on the configured Dataverse origin, inside the dedicated browser session. The lookup reads web resource names from the matching PPTB connection. The tool does not upload web resources, publish customizations, or write Dataverse records.
 
 ## Data and network use

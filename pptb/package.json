@@ -1,11 +1,20 @@
 {
   "name": "@oliverflint/dataverse-dev-proxy-pptb",
-  "version": "1.0.1",
+  "version": "1.0.4",
   "displayName": "Dataverse Dev Proxy",
   "description": "Test and debug local web resources in a Dataverse development environment.",
   "main": "index.html",
   "icon": "icon.svg",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OliverFlint/dataverse-dev-proxy.git",
+    "directory": "pptb"
+  },
+  "homepage": "https://github.com/OliverFlint/dataverse-dev-proxy/tree/main/pptb#readme",
+  "bugs": {
+    "url": "https://github.com/OliverFlint/dataverse-dev-proxy/issues"
+  },
   "contributors": [
     {
       "name": "Oliver Flint",

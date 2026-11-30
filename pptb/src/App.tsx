@@ -4,6 +4,7 @@ import ContentTypeField from "./ContentTypeField";
 import JsonEditor from "./JsonEditor";
 
 const runnerPackage = "@oliverflint/dataverse-dev-proxy";
+const runnerVersion = "1.0.0";
 const configName = "dataverse-dev.json";
 const configFilePattern = /^[a-z0-9][a-z0-9_. -]*\.json$/iu;
 const profileNamePattern = /^[a-z0-9][a-z0-9_-]{0,63}$/u;
@@ -299,7 +300,7 @@ export default function App() {
     }
     // Resolve npm packages outside the runner's own project while retaining the terminal cwd.
     const executable = "npx --yes --prefer-online " + (isProxyCheckout ? "--prefix ./pptb " : "")
-      + "--package=" + runnerPackage + "@latest -- dataverse-dev-proxy";
+      + "--package=" + runnerPackage + "@" + runnerVersion + " -- dataverse-dev-proxy";
     const previousTerminal = terminalId.current;
     if (previousTerminal && await api.terminal.get(previousTerminal)) await api.terminal.close(previousTerminal);
     terminalId.current = undefined;

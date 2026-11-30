@@ -112,4 +112,4 @@ See the [contributor guide](https://github.com/OliverFlint/dataverse-dev-proxy/b
 
 ## Power Platform ToolBox
 
-See the [local installation guide](https://github.com/OliverFlint/dataverse-dev-proxy/tree/main/pptb) and the [PPTB Desktop tool design](https://github.com/OliverFlint/dataverse-dev-proxy/blob/main/docs/pptb-tool-design.md).
+See the [local installation guide](https://github.com/OliverFlint/dataverse-dev-proxy/tree/main/pptb).
