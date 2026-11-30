@@ -1,6 +1,6 @@
 {
   "name": "@oliverflint/dataverse-dev-proxy-pptb",
-  "version": "1.0.4",
+  "version": "1.0.6",
   "displayName": "Dataverse Dev Proxy",
   "description": "Test and debug local web resources in a Dataverse development environment.",
   "main": "index.html",
