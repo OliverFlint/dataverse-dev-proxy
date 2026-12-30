@@ -1,6 +1,6 @@
 {
   "name": "@oliverflint/dataverse-dev-proxy-pptb",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "displayName": "Dataverse Dev Proxy",
   "description": "Test and debug local web resources in a Dataverse development environment.",
   "main": "index.html",
@@ -59,6 +59,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
+    "@oliverflint/dataverse-dev-proxy": "1.1.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   }

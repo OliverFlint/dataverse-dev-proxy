@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { validateConfig, type NormalizedConfig } from "@oliverflint/dataverse-dev-proxy/validation";
 import WebResourcePicker from "./WebResourcePicker";
 import ContentTypeField from "./ContentTypeField";
 import JsonEditor from "./JsonEditor";
 
 const runnerPackage = "@oliverflint/dataverse-dev-proxy";
-const runnerVersion = "1.0.0";
+const runnerVersion = "1.1.0";
 const configName = "dataverse-dev.json";
 const configFilePattern = /^[a-z0-9][a-z0-9_. -]*\.json$/iu;
 const profileNamePattern = /^[a-z0-9][a-z0-9_-]{0,63}$/u;
 
-type Mapping = Record<string, unknown> & { name?: string; file?: string; contentType?: string };
+type Mapping = Record<string, unknown> & { name?: string; file?: string; contentType?: string; enabled?: boolean };
 type Config = Record<string, unknown> & {
   environment?: string;
   startUrl?: string;
@@ -33,33 +34,21 @@ function parseConfigText(raw: string): Config {
   return config;
 }
 
-function url(value?: string) {
-  try { return new URL(value ?? ""); } catch { return null; }
+// PPTB-only rules stay at their call sites: the config filename pattern is
+// enforced by `openProject`/`execute`, on-disk consistency by `save`/`execute`,
+// and the connection-origin match by the lookup picker. Everything else is
+// delegated to the shared, browser-safe validator so the CLI and PPTB agree on
+// MIME, profile, browser, duplicate-name, and `enabled` rules.
+function validateDraft(config: Config): NormalizedConfig {
+  return validateConfig(config);
 }
 
-function validateDraft(config: Config) {
-  const origin = url(config.environment);
-  if (!origin || origin.protocol !== "https:" || origin.href !== origin.origin + "/") {
-    throw new Error("Enter an HTTPS environment origin without an app path.");
-  }
-  if (config.startUrl) {
-    const app = url(config.startUrl);
-    if (!app || app.origin !== origin.origin || app.username || app.password) {
-      throw new Error("App URL must use the same origin and contain no credentials.");
-    }
-  }
-  if (config.profile && !profileNamePattern.test(config.profile)) {
-    throw new Error("Use 1–64 lowercase letters, digits, hyphens or underscores for the profile. Start with a letter or digit.");
-  }
-  if (!config.webResources.length) throw new Error("Add at least one web resource mapping.");
-  const names = new Set<string>();
-  for (const { name, file } of config.webResources) {
-    if (typeof name !== "string" || !name.trim() || !textValue(file).trim()) {
-      throw new Error("Enter a name and local file for each mapping.");
-    }
-    const key = name.toLowerCase();
-    if (names.has(key)) throw new Error("Duplicate web resource mapping: " + name);
-    names.add(key);
+/** Effective browser from the shared validator so its default is not duplicated. */
+function effectiveBrowser(config: Config): string {
+  try {
+    return validateConfig(config).browser;
+  } catch {
+    return "";
   }
 }
 
@@ -72,6 +61,7 @@ export default function App() {
   const terminalId = useRef<string>();
   const [lookup, setLookup] = useState<number>();
   const [busy, setBusy] = useState(false);
+  const [strict, setStrict] = useState(false);
   const [profiles, setProfiles] = useState<{ directory: string; browser: string; names: string[] }>();
   const locked = useRef(false);
   const [status, setStatus] = useState({ text: "", error: false });
@@ -84,7 +74,7 @@ export default function App() {
   let browser = project?.config.browser ?? "msedge";
   if (view === "json" && project?.raw !== undefined) {
     try {
-      browser = parseConfigText(project.raw).browser ?? "msedge";
+      browser = effectiveBrowser(parseConfigText(project.raw));
     } catch {
       browser = "";
     }
@@ -252,6 +242,21 @@ export default function App() {
     }));
   }
 
+  // Disabling writes `enabled: false`; re-enabling removes the property so
+  // minimal configs stay minimal. Unknown mapping fields are preserved.
+  function toggleMapping(index: number, enabled: boolean) {
+    edit(config => ({
+      ...config,
+      webResources: config.webResources.map((row, position) => {
+        if (position !== index) return row;
+        const next = { ...row };
+        if (enabled) delete next.enabled;
+        else next.enabled = false;
+        return next;
+      }),
+    }));
+  }
+
   async function pickFile(directory: string, index: number) {
     const picked = await api.fileSystem.selectPath({
       type: "file", title: "Select a local web resource", defaultPath: directory,
@@ -282,7 +287,7 @@ export default function App() {
     return saved;
   }
 
-  async function execute(current: Project, command: "validate" | "start", profile?: string) {
+  async function execute(current: Project, command: "validate" | "start", profile?: string, strictMode = false) {
     validateDraft(current.raw === undefined ? current.config : parseConfigText(current.raw));
     if (profile !== undefined && (command !== "start" || !profileNamePattern.test(profile))) {
       throw new Error("Invalid launch profile.");
@@ -313,7 +318,8 @@ export default function App() {
     let result;
     try {
       result = await api.terminal.execute(terminal.id,
-        executable + " " + command + ' --config "' + fileName + '"' + (profile ? " --profile " + profile : ""));
+        executable + " " + command + ' --config "' + fileName + '"' + (profile ? " --profile " + profile : "")
+          + (command === "start" && strictMode ? " --strict" : ""));
     } catch (error) {
       throw new Error("Terminal disconnected or rejected the command. Check whether the browser is still open before restarting. " + message(error));
     }
@@ -324,7 +330,7 @@ export default function App() {
   function start(current: Project, profile?: string) {
     return perform(async () => {
       const saved = await save(current);
-      if (saved) await execute(saved, "start", profile);
+      if (saved) await execute(saved, "start", profile, strict);
     });
   }
 
@@ -407,12 +413,15 @@ export default function App() {
         {project.config.webResources.length > 0 && <fieldset className="mapping-fields" disabled={busy}>
           <div className="mapping-scroll" role="region" aria-label="Scrollable web resource mappings" tabIndex={0}>
             <table className="mapping-table" aria-labelledby="mappings">
-              <colgroup><col /><col /><col className="type-column" /><col className="actions-column" /></colgroup>
+              <colgroup><col className="enabled-column" /><col /><col /><col className="type-column" /><col className="actions-column" /></colgroup>
               <thead><tr>
-                <th scope="col">Logical name</th><th scope="col">Local file</th>
+                <th scope="col">Enabled</th><th scope="col">Logical name</th><th scope="col">Local file</th>
                 <th scope="col">Content type</th><th scope="col">Actions</th>
               </tr></thead>
               <tbody>{project.config.webResources.map((row, index, mappings) => <tr key={index}>
+                <td><input type="checkbox" checked={row.enabled !== false}
+                  aria-label={row.name ? "Enabled " + row.name : "Enabled mapping " + (index + 1)}
+                  onChange={e => toggleMapping(index, e.target.checked)} /></td>
                 <td><div className="file"><input required aria-label="Logical name" value={textValue(row.name)}
                   ref={index === mappings.length - 1 ? newMapping : undefined}
                   placeholder="new_/account.js" onChange={e => editMapping(index, "name", e.target.value)} />
@@ -436,6 +445,11 @@ export default function App() {
         <button type="button" disabled={busy || !project.dirty} onClick={() => void perform(() => save(project))}>Save</button>
         <button type="button" disabled={busy || project.dirty || project.original === undefined}
           onClick={() => void perform(() => execute(project, "validate"))}>Validate saved config</button>
+        <label className="strict-toggle" title="Strict mode fails the request locally instead of falling back upstream.">
+          <input type="checkbox" checked={strict} disabled={busy} onChange={e => setStrict(e.target.checked)} />
+          Strict mode
+          <span className="hint">Launch only · fails the request locally instead of falling back upstream</span>
+        </label>
         <div className="start-control">
           <button type="button" className="primary" disabled={busy}
             onClick={() => void start(project)}>{project.dirty ? "Save and start" : "Start proxy"}</button>
