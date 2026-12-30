@@ -5,9 +5,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { promisify } from "node:util";
-import { initConfig, loadConfig, parseConfig } from "../dist/config.js";
+import { initConfig, loadConfig, parseConfig, schemaUrl, enabledKeys } from "../dist/config.js";
 import { checkFiles, handleRoute } from "../dist/proxy.js";
 import { resourceName } from "../dist/resource-url.js";
+import { Diagnostics } from "../dist/diagnostics.js";
 
 const origin = "https://example.crm11.dynamics.com";
 const name = "new_/forms/account.js";
@@ -144,6 +145,7 @@ test("init preserves an existing configuration and load reports invalid JSON", a
   const path = join(await fixture(t), "config.json");
   await initConfig(path);
   const original = await readFile(path, "utf8");
+  assert.equal(JSON.parse(original).$schema, schemaUrl);
   assert.equal((await loadConfig(path)).webResources.size, 1);
   await assert.rejects(initConfig(path), /already exists/);
   assert.equal(await readFile(path, "utf8"), original);
@@ -212,3 +214,171 @@ test("passes through non-GET, unmapped and cross-origin requests", async t => {
     assert.equal(passed, true);
   }
 });
+
+function routeFor(method, url) {
+  const responses = [];
+  let continued = 0;
+  return {
+    responses,
+    continued: () => continued,
+    route: {
+      request: () => ({ method: () => method, url: () => url }),
+      fulfill: async response => responses.push(response),
+      continue: async () => { continued++; },
+    },
+  };
+}
+
+const requestUrl = resource => origin + "/%7B42%7D/WebResources/" + resource;
+
+test("rejects a non-boolean enabled value with a field-specific error", () => {
+  assert.throws(() => parseConfig({
+    ...settings,
+    webResources: [{ name, file: "account.js", enabled: "no" }],
+  }, "config.json"), /webResources\[0\]\.enabled must be a boolean/);
+});
+
+test("does not intercept disabled mappings and skips them in file checks", async t => {
+  const dir = await fixture(t);
+  const config = parseConfig({
+    environment: origin,
+    webResources: [
+      { name: "new_/enabled.js", file: "./enabled.js" },
+      { name: "new_/disabled.js", file: "./disabled.js", enabled: false },
+    ],
+  }, join(dir, "config.json"));
+  await writeFile(join(dir, "enabled.js"), "local");
+
+  const disabled = routeFor("GET", requestUrl("new_/disabled.js"));
+  await handleRoute(disabled.route, config);
+  assert.equal(disabled.continued(), 1);
+  assert.equal(disabled.responses.length, 0);
+
+  const enabled = routeFor("GET", requestUrl("new_/enabled.js"));
+  await handleRoute(enabled.route, config);
+  assert.equal(enabled.responses.length, 1);
+  assert.equal(enabled.responses[0].body.toString(), "local");
+
+  // Only the enabled mapping's missing file is reported; the disabled one is skipped.
+  await rm(join(dir, "enabled.js"));
+  const issues = await checkFiles(config);
+  assert.equal(issues.length, 1);
+  assert.match(issues[0], /new_\/enabled\.js/);
+  assert.doesNotMatch(issues[0], /disabled\.js/);
+});
+
+test("supports an all-disabled configuration with missing files", async t => {
+  const dir = await fixture(t);
+  const configPath = join(dir, "config.json");
+  await writeFile(configPath, JSON.stringify({
+    environment: origin,
+    webResources: [
+      { name: "new_/one.js", file: "./one.js", enabled: false },
+      { name: "new_/two.js", file: "./two.js", enabled: false },
+    ],
+  }));
+  assert.deepEqual(enabledKeys(await loadConfig(configPath)), []);
+  assert.deepEqual(await checkFiles(await loadConfig(configPath)), []);
+  const result = await runCli(process.execPath, ["dist/cli.js", "validate", "--config", configPath]);
+  assert.match(result.stdout, /Validated 0 of 2 mapping\(s\)/);
+});
+
+test("rejects --strict for commands other than start", async t => {
+  const configPath = join(await fixture(t), "config.json");
+  await writeFile(configPath, JSON.stringify(settings));
+  await assert.rejects(
+    runCli(process.execPath, ["dist/cli.js", "validate", "--config", configPath, "--strict"]),
+    /--strict is available for start/,
+  );
+});
+
+test("strict mode returns a local 503 without forwarding and recovers after a rebuild", async t => {
+  const dir = await fixture(t);
+  const config = parseConfig(settings, join(dir, "config.json"));
+  const path = join(dir, "account.js");
+  const diagnostics = new Diagnostics(["new_/forms/account.js"]);
+  const options = { strict: true, diagnostics };
+  const log = { info() {}, warn() {} };
+
+  const missing = routeFor("GET", requestUrl(name));
+  await handleRoute(missing.route, config, log, options);
+  assert.equal(missing.continued(), 0);
+  assert.equal(missing.responses.length, 1);
+  assert.equal(missing.responses[0].status, 503);
+  assert.equal(missing.responses[0].headers["cache-control"], "no-store");
+  assert.doesNotMatch(missing.responses[0].body.toString(), new RegExp(dir.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&")));
+  assert.deepEqual(diagnostics.summary().strictFailures, 1);
+  assert.deepEqual(diagnostics.summary().unused, []);
+
+  await writeFile(path, "rebuilt");
+  const recovered = routeFor("GET", requestUrl(name));
+  await handleRoute(recovered.route, config, log, options);
+  assert.equal(recovered.continued(), 0);
+  assert.equal(recovered.responses[0].status, 200);
+  assert.equal(recovered.responses[0].body.toString(), "rebuilt");
+});
+
+test("default mode still falls back upstream when an enabled file is unreadable", async t => {
+  const dir = await fixture(t);
+  const config = parseConfig(settings, join(dir, "config.json"));
+  const diagnostics = new Diagnostics(["new_/forms/account.js"]);
+  const fallback = routeFor("GET", requestUrl(name));
+  await handleRoute(fallback.route, config, { info() {}, warn() {} }, { diagnostics });
+  assert.equal(fallback.continued(), 1);
+  assert.equal(fallback.responses.length, 0);
+  assert.equal(diagnostics.summary().upstream, 1);
+});
+
+test("strict mode leaves non-GET, cross-origin, unmapped and disabled requests unaffected", async t => {
+  const dir = await fixture(t);
+  const config = parseConfig({
+    environment: origin,
+    webResources: [
+      { name: "new_/enabled.js", file: "./enabled.js" },
+      { name: "new_/disabled.js", file: "./disabled.js", enabled: false },
+    ],
+  }, join(dir, "config.json"));
+  for (const [method, url] of [
+    ["POST", requestUrl("new_/enabled.js")],
+    ["GET", "https://other.example/WebResources/new_/enabled.js"],
+    ["GET", requestUrl("new_/unmapped.js")],
+    ["GET", requestUrl("new_/disabled.js")],
+  ]) {
+    const outcome = routeFor(method, url);
+    await handleRoute(outcome.route, config, { info() {}, warn() {} }, { strict: true });
+    assert.equal(outcome.continued(), 1, method + " " + url);
+    assert.equal(outcome.responses.length, 0, method + " " + url);
+  }
+});
+
+test("diagnostics count outcomes, scope to enabled mappings, and identify unused mappings", async t => {
+  const dir = await fixture(t);
+  const config = parseConfig({
+    environment: origin,
+    webResources: [
+      { name: "new_/a.js", file: "./a.js" },
+      { name: "new_/b.js", file: "./b.js" },
+      { name: "new_/c.js", file: "./c.js" },
+      { name: "new_/unused.js", file: "./unused.js" },
+      { name: "new_/off.js", file: "./off.js", enabled: false },
+    ],
+  }, join(dir, "config.json"));
+  await writeFile(join(dir, "a.js"), "local");
+  const diagnostics = new Diagnostics(enabledKeys(config));
+  const log = { info() {}, warn() {} };
+
+  await handleRoute(routeFor("GET", requestUrl("new_/a.js")).route, config, log, { diagnostics });
+  await handleRoute(routeFor("GET", requestUrl("new_/b.js")).route, config, log, { diagnostics });
+  await handleRoute(routeFor("GET", requestUrl("new_/c.js")).route, config, log, { strict: true, diagnostics });
+  await handleRoute(routeFor("GET", requestUrl("new_/off.js")).route, config, log, { diagnostics });
+
+  assert.deepEqual(diagnostics.summary(), {
+    enabled: 4,
+    requested: 3,
+    local: 1,
+    upstream: 1,
+    strictFailures: 1,
+    unused: ["new_/unused.js"],
+  });
+});
+

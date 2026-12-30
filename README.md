@@ -19,13 +19,15 @@ Edit `dataverse-dev.json` with your environment, app URL, and web resource mappi
 
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/OliverFlint/dataverse-dev-proxy/main/dataverse-dev.schema.json",
   "environment": "https://yourorg.crm11.dynamics.com",
   "startUrl": "https://yourorg.crm11.dynamics.com/main.aspx?appid=YOUR_APP_ID",
   "browser": "msedge",
   "webResources": [
     { "name": "new_/account.js", "file": "./dist/account.js" },
     { "name": "new_/styles.css", "file": "./dist/styles.css" },
-    { "name": "new_/settings", "file": "./dist/settings", "contentType": "application/json" }
+    { "name": "new_/settings", "file": "./dist/settings", "contentType": "application/json" },
+    { "name": "new_/legacy.js", "file": "./dist/legacy.js", "enabled": false }
   ]
 }
 ```
@@ -41,11 +43,16 @@ Sign in to the launched browser and open the form or feature that loads the web 
 
 | Field | Description |
 | --- | --- |
+| `$schema` | Optional reference to the published JSON Schema for editor autocomplete. Configs without it remain valid. |
 | `environment` | Required HTTPS origin of your Dataverse environment. |
 | `startUrl` | Optional app URL on the same origin. Defaults to the environment root. |
 | `browser` | `msedge` (default) or `chrome`. |
 | `profile` | Optional name for a dedicated browser session. |
 | `webResources` | One or more mappings. Use the Dataverse logical name without the `WebResources/` prefix. Names are case-insensitive. Each `file` is an absolute path or a path relative to the config file. For TypeScript projects, point it at the compiled JavaScript. |
+
+Each mapping also accepts an optional Boolean `enabled`. An omitted `enabled` defaults to `true`. Set it to `false` to keep a mapping in the config without intercepting it: disabled mappings are not served, are skipped by `validate` and startup file checks, and are excluded from the session summary. Duplicate logical names are rejected whether or not they are enabled.
+
+The configuration contract is published as [`dataverse-dev.schema.json`](https://raw.githubusercontent.com/OliverFlint/dataverse-dev-proxy/main/dataverse-dev.schema.json). Add it as `$schema` for autocomplete and inline documentation. The schema documents every supported property but cannot express every rule: same-origin and `startUrl` checks, case-insensitive duplicate detection, `contentType` MIME validation, and local file readability are enforced at runtime by the CLI and the Power Platform ToolBox tool, which share the same browser-safe validation module.
 
 Both the logical `name` and local `file` can be extensionless. The proxy uses the optional `contentType` first, then looks for a recognized extension on the logical name and then the local file. It falls back to `application/octet-stream` when neither extension is recognized.
 
@@ -79,15 +86,27 @@ npx @oliverflint/dataverse-dev-proxy clear-profiles
 | --- | --- |
 | `init` | Creates a starter config and refuses to overwrite an existing file. |
 | `validate` | Checks the config and reports missing or unreadable mapped files. |
-| `start` | Launches the development browser. If a mapped file is unavailable at startup, it warns and retries on matching requests. |
+| `start` | Launches the development browser. If a mapped file is unavailable at startup, it warns and retries on matching requests. Add `--strict` to fail requests locally instead of falling back. |
 | `clear-profile` | Clears the selected profile for the configured browser. |
 | `clear-profiles` | Clears all named and default proxy profiles beside the config path, even if the config file is missing. |
 
 Run `npx @oliverflint/dataverse-dev-proxy --help` for the available options.
 
+## Strict mode
+
+By default the proxy warns and lets Dataverse handle a request when a local file can't be read, so the app keeps working. Pass `--strict` to `start` to prevent that fallback:
+
+```sh
+npx @oliverflint/dataverse-dev-proxy start --strict
+```
+
+In strict mode an eligible GET for an enabled mapping whose local file can't be read returns a local `503 Service Unavailable` with caching disabled and a generic body that does not disclose local filesystem paths. The request is not forwarded to Dataverse, and the terminal names the logical resource and a reason. Rebuild the file and reload to recover without restarting; the proxy retries the read on each request. Unmapped, disabled, non-GET, and cross-origin requests are unaffected. `--strict` is only available for `start`.
+
 ## How routing works
 
 The proxy replaces matching GET requests inside the dedicated browser session. It supports both `/WebResources/<name>` and versioned `/%7B<version>%7D/WebResources/<name>` URLs on the configured origin. If a local file can't be read, the terminal logs `[upstream]` and Dataverse handles the request. The session blocks service workers and disables the HTTP cache so reloads reach the route handler. Setup requires no HTTPS interception certificate or Dataverse configuration changes.
+
+When the browser closes, or on `Ctrl+C`, the CLI prints one session summary: the enabled mapping count, local responses, upstream fallbacks, strict-mode failures, and any enabled mappings that were never requested. Disabled mappings are excluded. The summary records counts only; it never stores URLs, query strings, headers, bodies, cookies, or credentials.
 
 ## Develop from source
 

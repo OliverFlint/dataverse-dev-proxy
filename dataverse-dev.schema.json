@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/OliverFlint/dataverse-dev-proxy/main/dataverse-dev.schema.json",
+  "title": "Dataverse Dev Proxy configuration",
+  "description": "Documents the dataverse-dev.json contract for @oliverflint/dataverse-dev-proxy. Runtime validation is authoritative; this schema cannot express same-origin and startUrl checks, case-insensitive duplicate detection, contentType MIME validity, or local file readability, all of which are enforced at runtime. Unknown properties are permitted so configs carrying editor metadata or future fields stay valid.",
+  "type": "object",
+  "required": ["environment", "webResources"],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional reference to this schema. Configs without it remain valid."
+    },
+    "environment": {
+      "type": "string",
+      "format": "uri",
+      "description": "Required HTTPS origin of your Dataverse environment, such as https://yourorg.crm.dynamics.com. Must contain only the origin with no path, credentials, or query. Enforced at runtime."
+    },
+    "startUrl": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional app URL. Defaults to the environment root. Must share the environment origin and contain no credentials. Enforced at runtime."
+    },
+    "browser": {
+      "enum": ["msedge", "chrome"],
+      "default": "msedge",
+      "description": "Browser channel to launch. Defaults to msedge."
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+      "description": "Optional named profile: 1 to 64 lowercase letters, digits, hyphens, or underscores, starting with a letter or digit."
+    },
+    "webResources": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One or more mappings from logical web resource names to local files.",
+      "items": {
+        "type": "object",
+        "required": ["name", "file"],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Dataverse logical web resource name without the WebResources/ prefix. Names are case-insensitive; duplicate names are rejected at runtime regardless of enabled state."
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Absolute path or path relative to the config file. Readability is checked at runtime for enabled mappings only."
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Optional MIME type override. Validated at runtime with a WHATWG-compatible MIME check."
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Optional. When false, the mapping is not intercepted and is excluded from local file checks and unused-mapping reports. Defaults to true."
+          }
+        }
+      }
+    }
+  }
+}

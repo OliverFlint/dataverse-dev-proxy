@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { configName, errorMessage, initConfig, loadConfig, parseProfile } from "./config.js";
+import { configName, enabledKeys, errorMessage, initConfig, loadConfig, parseProfile } from "./config.js";
 import { checkFiles, startBrowser } from "./proxy.js";
 import { clearBrowserProfile, clearBrowserProfiles } from "./browser-profile.js";
 
@@ -17,6 +17,7 @@ const help = `Usage: dataverse-dev-proxy <command> [--config <path>]
 
   -c, --config <path>  Config file (default: dataverse-dev.json)
   -p, --profile <name> Profile override for start or clear-profile
+      --strict         start only: fail local 503 instead of falling back upstream
   -h, --help           Show help`;
 
 async function main(): Promise<void> {
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
       help: { type: "boolean", short: "h" },
       config: { type: "string", short: "c" },
       profile: { type: "string", short: "p" },
+      strict: { type: "boolean" },
     },
   });
   if (values.help || !positionals.length) {
@@ -39,6 +41,9 @@ async function main(): Promise<void> {
   }
   if (values.profile !== undefined && command !== "start" && command !== "clear-profile") {
     throw new Error("--profile is available for start and clear-profile.");
+  }
+  if (values.strict !== undefined && command !== "start") {
+    throw new Error("--strict is available for start.");
   }
   const path = resolve(values.config ?? configName);
   if (command === "init") {
@@ -59,14 +64,15 @@ async function main(): Promise<void> {
     return;
   }
   const issues = await checkFiles(config);
+  const enabled = enabledKeys(config).length;
   if (command === "validate") {
     if (issues.length) throw new Error("Unreadable mappings:\n" + issues.join("\n"));
-    console.log("Validated " + config.webResources.size + " mapping(s) for " + config.origin);
+    console.log("Validated " + enabled + " of " + config.webResources.size + " mapping(s) for " + config.origin);
     return;
   }
 
   for (const issue of issues) console.warn("[startup] " + issue + " (will try again on request)");
-  await startBrowser(config);
+  await startBrowser(config, { strict: values.strict === true });
 }
 
 main().catch(error => {

@@ -6,8 +6,21 @@
   "bin": {
     "dataverse-dev-proxy": "dist/cli.js"
   },
+  "exports": {
+    "./validation": {
+      "types": "./dist/validation.d.ts",
+      "default": "./dist/validation.js"
+    },
+    "./diagnostics": {
+      "types": "./dist/diagnostics.d.ts",
+      "default": "./dist/diagnostics.js"
+    },
+    "./dataverse-dev.schema.json": "./dataverse-dev.schema.json",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
+    "dataverse-dev.schema.json",
     "README.md"
   ],
   "engines": {

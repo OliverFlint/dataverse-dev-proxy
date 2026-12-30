@@ -1,7 +1,4 @@
-export function validResourceName(name: string): boolean {
-  return !/[\\?#%\u0000-\u001f\u007f]/u.test(name)
-    && name.split("/").every(segment => segment.length > 0 && segment !== "." && segment !== "..");
-}
+import { validResourceName } from "./validation.js";
 
 export function resourceName(url: URL, origin: string): string | undefined {
   if (url.origin !== origin) return;
