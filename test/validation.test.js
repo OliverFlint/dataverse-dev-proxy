@@ -59,6 +59,27 @@ test("names the offending field and index in validation errors", () => {
   }
 });
 
+test("shared fixtures agree with the CLI validator", async () => {
+  const fixtures = JSON.parse(await readFile(new URL("./fixtures/validation-cases.json", import.meta.url), "utf8"));
+  for (const item of fixtures.configs) {
+    if (item.error !== undefined) {
+      assert.throws(
+        () => validateConfig(item.config),
+        error => error instanceof Error && error.message === item.error,
+        item.name,
+      );
+      continue;
+    }
+    const config = validateConfig(item.config);
+    if (item.expect?.browser !== undefined) assert.equal(config.browser, item.expect.browser, item.name);
+    if (item.expect?.enabled !== undefined) assert.equal(config.mappings[0].enabled, item.expect.enabled, item.name);
+    if (item.expect?.contentType !== undefined) assert.equal(config.mappings[0].contentType, item.expect.contentType, item.name);
+  }
+  for (const item of fixtures.mimeTypes) {
+    assert.equal(parseMimeType(item.input), item.expected ?? undefined, item.input);
+  }
+});
+
 test("rejects duplicates regardless of enabled state", () => {
   assert.throws(() => validateConfig({
     environment: origin,

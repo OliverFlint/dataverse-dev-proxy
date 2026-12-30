@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Shared validation fixtures exercised by both the CLI test suite and a new Power Platform ToolBox vitest suite.
+
 ## 1.1.0 (2026-12-30)
 
 ### Added

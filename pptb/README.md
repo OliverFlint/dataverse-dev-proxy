@@ -69,6 +69,7 @@ From the repository root, use Node.js 22.12 or later for the Vite build.
 npm --prefix pptb ci
 npm --prefix pptb run build
 npm --prefix pptb run validate
+npm --prefix pptb test
 ```
 
 In PPTB Desktop, enable **Show Debug Setting**, then use **Debug / Install by Package** to load the local `pptb` folder. This workflow requires pnpm. Run `npm --prefix pptb run dev-watch` to rebuild during development. The UI follows the Power Platform ToolBox React template. [PPTB React template](https://github.com/PowerPlatformToolBox/generator-pptb/tree/main/generators/app/templates/react)

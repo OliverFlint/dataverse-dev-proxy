@@ -28,7 +28,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test",
+    "test": "npm run build && node --test test/proxy.test.js test/validation.test.js",
     "start": "node dist/cli.js start",
     "validate": "node dist/cli.js validate",
     "init": "node dist/cli.js init",

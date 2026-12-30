@@ -1,0 +1,158 @@
+{
+  "$comment": "Shared validation fixtures consumed by the CLI (node:test) and the Power Platform ToolBox tool (vitest). Both must agree on these accept/reject results, normalised values, and MIME serialisations.",
+  "configs": [
+    {
+      "name": "legacy v1.0.0 config stays valid",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/account.js", "file": "./account.js" }]
+      },
+      "expect": { "browser": "msedge", "enabled": true }
+    },
+    {
+      "name": "full config with overrides and unknown fields",
+      "config": {
+        "$schema": "https://raw.githubusercontent.com/OliverFlint/dataverse-dev-proxy/main/dataverse-dev.schema.json",
+        "environment": "https://example.crm11.dynamics.com",
+        "startUrl": "https://example.crm11.dynamics.com/main.aspx?appid=1",
+        "browser": "chrome",
+        "profile": "dev_1",
+        "notes": "editor metadata is ignored",
+        "webResources": [
+          {
+            "name": "new_/account.js",
+            "file": "./dist/account.js",
+            "contentType": "Application/JSON; charset=utf-8",
+            "enabled": false,
+            "future": true
+          }
+        ]
+      },
+      "expect": { "browser": "chrome", "contentType": "application/json;charset=utf-8", "enabled": false }
+    },
+    {
+      "name": "config with only disabled mappings stays valid",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js", "enabled": false }]
+      },
+      "expect": { "enabled": false }
+    },
+    {
+      "name": "rejects non-object configuration",
+      "config": [],
+      "error": "Configuration must be a JSON object."
+    },
+    {
+      "name": "rejects an insecure environment",
+      "config": {
+        "environment": "http://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js" }]
+      },
+      "error": "environment must be an HTTPS URL without credentials."
+    },
+    {
+      "name": "rejects an environment containing an app path",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com/main.aspx",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js" }]
+      },
+      "error": "environment must contain only the origin, such as https://yourorg.crm.dynamics.com."
+    },
+    {
+      "name": "rejects a cross-origin startUrl",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "startUrl": "https://example.org/main.aspx",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js" }]
+      },
+      "error": "startUrl must use the same origin as environment."
+    },
+    {
+      "name": "rejects an unsupported browser",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "browser": "firefox",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js" }]
+      },
+      "error": "browser must be \"msedge\" or \"chrome\"."
+    },
+    {
+      "name": "rejects an empty mapping list",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": []
+      },
+      "error": "webResources must be a nonempty array of mappings."
+    },
+    {
+      "name": "names the mapping index for an invalid logical name",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [
+          { "name": "new_/a.js", "file": "a.js" },
+          { "name": "../b.js", "file": "b.js" }
+        ]
+      },
+      "error": "webResources[1].name must be a logical web resource name."
+    },
+    {
+      "name": "rejects a blank local file",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/a.js", "file": " " }]
+      },
+      "error": "webResources[0].file must be a local file path."
+    },
+    {
+      "name": "rejects an invalid content type",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js", "contentType": "text/plain\r\nX-Test: yes" }]
+      },
+      "error": "webResources[0].contentType must be a valid MIME type."
+    },
+    {
+      "name": "rejects a non-boolean enabled value",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js", "enabled": "no" }]
+      },
+      "error": "webResources[0].enabled must be a boolean."
+    },
+    {
+      "name": "rejects duplicates regardless of case and enabled state",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "webResources": [
+          { "name": "new_/a.js", "file": "a.js" },
+          { "name": "NEW_/A.JS", "file": "b.js", "enabled": false }
+        ]
+      },
+      "error": "Duplicate web resource mapping: NEW_/A.JS"
+    },
+    {
+      "name": "rejects an invalid profile name",
+      "config": {
+        "environment": "https://example.crm11.dynamics.com",
+        "profile": "Bad Name",
+        "webResources": [{ "name": "new_/a.js", "file": "a.js" }]
+      },
+      "error": "Profile names must be 1–64 lowercase letters, digits, hyphens or underscores, starting with a letter or digit."
+    }
+  ],
+  "mimeTypes": [
+    { "input": "text/plain", "expected": "text/plain" },
+    { "input": "Text/Plain; Charset=UTF-8", "expected": "text/plain;charset=UTF-8" },
+    { "input": " text/plain ", "expected": "text/plain" },
+    { "input": "text/plain; b=1; a=2", "expected": "text/plain;b=1;a=2" },
+    { "input": "text/plain;a=\"b;c\"", "expected": "text/plain;a=\"b;c\"" },
+    { "input": "multipart/form-data; boundary=\"a;b\"", "expected": "multipart/form-data;boundary=\"a;b\"" },
+    { "input": "a/b;x=a b", "expected": "a/b;x=\"a b\"" },
+    { "input": "a/b;x= 1", "expected": "a/b;x=\" 1\"" },
+    { "input": "text/plain;a=1;a=2", "expected": "text/plain;a=1" },
+    { "input": "text/plain;a=", "expected": "text/plain" },
+    { "input": "text/plain\r\nX-Test: yes", "expected": null },
+    { "input": "text", "expected": null }
+  ]
+}
